@@ -1,0 +1,5 @@
+name: "Content Insights Dashboard"
+type: module
+description: "Provides a comprehensive dashboard showing content statistics, freshness metrics, and content health indicators."
+core_version_requirement: ^10 || ^11
+package: "Reports"

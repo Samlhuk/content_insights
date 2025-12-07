@@ -1,0 +1,7 @@
+content_insights.dashboard:
+  path: "/admin/reports/content-insights"
+  defaults:
+    _controller: '\Drupal\content_insights\Controller\ContentInsightsController::dashboard'
+    _title: "Content Insights"
+  requirements:
+    _permission: "view content insights dashboard"

@@ -1,0 +1,4 @@
+view content insights dashboard:
+  title: "View content insights dashboard"
+  description: "Access the content insights dashboard to view content statistics and metrics."
+  restrict access: true
