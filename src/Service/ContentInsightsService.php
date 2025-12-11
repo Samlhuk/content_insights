@@ -40,6 +40,49 @@ class ContentInsightsService
     }
 
     /**
+     * Get summary metrics for all content types.
+     *
+     * @return array
+     *   Array of content type metrics, keyed by bundle.
+     */
+    public function getContentTypeSummary(): array
+    {
+        $summary = [];
+        $node_storage = $this->entityTypeManager->getStorage('node');
+        $bundles = $this->bundleInfo->getBundleInfo('node');
+
+        foreach ($bundles as $bundle_id => $bundle_info) {
+            // Get total count.
+            $total = $node_storage->getQuery()
+                ->accessCheck(FALSE)
+                ->condition('type', $bundle_id)
+                ->count()
+                ->execute();
+
+            // Get published count.
+            $published = $node_storage->getQuery()
+                ->accessCheck(FALSE)
+                ->condition('type', $bundle_id)
+                ->condition('status', 1)
+                ->count()
+                ->execute();
+
+            // Get unpublished count.
+            $unpublished = $total - $published;
+
+            $summary[$bundle_id] = [
+                'label' => $bundle_info['label'],
+                'bundle' => $bundle_id,
+                'total' => (int) $total,
+                'published' => (int) $published,
+                'unpublished' => (int) $unpublished,
+            ];
+        }
+
+        return $summary;
+    }
+
+    /**
      * Get total node count.
      *
      * @return int
