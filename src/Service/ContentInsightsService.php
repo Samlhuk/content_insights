@@ -182,6 +182,160 @@ class ContentInsightsService
     }
 
     /**
+     * Get count of nodes without paragraphs.
+     *
+     * @return int
+     *   Count of nodes that have no paragraph references.
+     */
+    public function getNodesWithoutParagraphs(): int
+    {
+        // Get all paragraph reference fields on nodes.
+        $paragraph_fields = $this->getParagraphFieldsOnNodes();
+
+        if (empty($paragraph_fields)) {
+            // If no paragraph fields exist, return 0 (no nodes can have paragraphs).
+            return 0;
+        }
+
+        $node_storage = $this->entityTypeManager->getStorage('node');
+
+        // Start with all nodes.
+        $query = $node_storage->getQuery()
+            ->accessCheck(FALSE);
+
+        // Create an OR group - node must be missing ALL paragraph fields.
+        $or_group = $query->orConditionGroup();
+
+        foreach ($paragraph_fields as $field_info) {
+            // Check if field doesn't exist or is empty.
+            $or_group->notExists($field_info['field_name']);
+        }
+
+        $query->condition($or_group);
+
+        return (int) $query->count()->execute();
+    }
+
+    /**
+     * Get all paragraph reference fields on node entities.
+     *
+     * @return array
+     *   Array of field information.
+     */
+    protected function getParagraphFieldsOnNodes(): array
+    {
+        $fields = [];
+        $entity_field_manager = \Drupal::service('entity_field.manager');
+        $bundles = $this->bundleInfo->getBundleInfo('node');
+
+        foreach (array_keys($bundles) as $bundle) {
+            $field_definitions = $entity_field_manager->getFieldDefinitions('node', $bundle);
+
+            foreach ($field_definitions as $field_name => $field_definition) {
+                if ($field_definition->getType() === 'entity_reference_revisions') {
+                    $settings = $field_definition->getSettings();
+                    if (isset($settings['target_type']) && $settings['target_type'] === 'paragraph') {
+                        $fields[$field_name] = [
+                            'field_name' => $field_name,
+                            'bundle' => $bundle,
+                        ];
+                    }
+                }
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Get count of nodes without a specific field type.
+     *
+     * @param string $field_type
+     *   The field type (e.g., 'image').
+     *
+     * @return int
+     *   Count of nodes missing this field type.
+     */
+    public function getNodesWithoutFieldType(string $field_type): int
+    {
+        $fields = $this->getFieldsByType($field_type);
+
+        if (empty($fields)) {
+            return 0;
+        }
+
+        $node_storage = $this->entityTypeManager->getStorage('node');
+        $query = $node_storage->getQuery()
+            ->accessCheck(FALSE);
+
+        $or_group = $query->orConditionGroup();
+
+        foreach ($fields as $field_info) {
+            $or_group->notExists($field_info['field_name']);
+        }
+
+        $query->condition($or_group);
+
+        return (int) $query->count()->execute();
+    }
+
+    /**
+     * Get all fields of a specific type on nodes.
+     *
+     * @param string $field_type
+     *   The field type to search for.
+     *
+     * @return array
+     *   Array of field information.
+     */
+    protected function getFieldsByType(string $field_type): array
+    {
+        $fields = [];
+        $entity_field_manager = \Drupal::service('entity_field.manager');
+        $bundles = $this->bundleInfo->getBundleInfo('node');
+
+        foreach (array_keys($bundles) as $bundle) {
+            $field_definitions = $entity_field_manager->getFieldDefinitions('node', $bundle);
+
+            foreach ($field_definitions as $field_name => $field_definition) {
+                if ($field_definition->getType() === $field_type) {
+                    $fields[$field_name] = [
+                        'field_name' => $field_name,
+                        'bundle' => $bundle,
+                    ];
+                }
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Get count of unpublished content older than specified days.
+     *
+     * @param int $days
+     *   Number of days threshold (default: 180).
+     *
+     * @return int
+     *   Count of old unpublished nodes.
+     */
+    public function getOldUnpublishedContent(int $days = 180): int
+    {
+        $node_storage = $this->entityTypeManager->getStorage('node');
+        $current_time = \Drupal::time()->getRequestTime();
+        $threshold = $current_time - ($days * 24 * 60 * 60);
+
+        $count = $node_storage->getQuery()
+            ->accessCheck(FALSE)
+            ->condition('status', 0)
+            ->condition('changed', $threshold, '<')
+            ->count()
+            ->execute();
+
+        return (int) $count;
+    }
+
+    /**
      * Get total node count.
      *
      * @return int
