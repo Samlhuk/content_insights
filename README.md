@@ -98,6 +98,83 @@ Clean separation of concerns following Drupal best practices:
   - `node_type_list`
   - User permissions context
 
+### Data Freshness Thresholds
+
+Hard-coded thresholds (easily configurable if needed):
+
+- **30 days** - 2,592,000 seconds
+- **90 days** - 7,776,000 seconds
+- **1 year** - 31,536,000 seconds
+
+### Linking Strategy
+
+All metrics link to Drupal's standard content administration page (`/admin/content`) with appropriate filters:
+
+- Content type filters: `?type=article`
+- Status filters: `?status=1` (published) or `?status=0` (unpublished)
+- Combined filters when applicable
+
+Links respect access permissions and only appear if users can access the content administration page.
+
+## Scope (Intentionally Focused)
+
+This module is **read-only and reporting only**. It does NOT:
+
+- Modify content
+- Replace Views
+- Provide UI configuration
+- Include cleanup actions
+- Alter forms or workflows
+
+This narrow focus keeps the module safe, fast, and maintainable.
+
+## Service Methods
+
+### ContentInsightsService API
+
+```php
+// Get summary of all content types
+getContentTypeSummary(): array
+
+// Get freshness metrics
+getFreshnessSummary(): array
+
+// Get nodes without paragraphs
+getNodesWithoutParagraphs(): int
+
+// Get nodes without a specific field type
+getNodesWithoutFieldType(string $field_type): int
+
+// Get old unpublished content
+getOldUnpublishedContent(int $days = 180): int
+
+// Get total node count
+getTotalNodeCount(): int
+```
+
+All methods return structured data, not renderable output, making them reusable.
+
+## Possible Future Enhancements
+
+While not included in the current version, potential additions could include:
+
+- **CSV export** - Download metrics for external analysis
+- **Trend tracking** - Historical data to show growth/decline over time
+- **Custom thresholds** - Configurable freshness and age thresholds
+- **Views integration** - Custom Views handlers for advanced filtering
+- **Content type comparison** - Side-by-side comparisons
+- **User activity metrics** - Author-based insights
+- **Scheduled reports** - Email digests of key metrics
+- **Custom filters** - Filter by taxonomy, date ranges, etc.
+
+## Support
+
+This module is provided as-is. For issues or feature requests, please contact the module maintainer.
+
 ## License
 
 GPL-2.0-or-later
+
+## Author
+
+Created as a focused, maintainable solution for content insights and health monitoring in Drupal sites.
