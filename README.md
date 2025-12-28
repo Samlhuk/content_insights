@@ -178,3 +178,4 @@ GPL-2.0-or-later
 ## Author
 
 Created as a focused, maintainable solution for content insights and health monitoring in Drupal sites.
+Please report any issues to https://github.com/Samlhuk/content_insights/issues
